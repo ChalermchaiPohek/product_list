@@ -2,20 +2,31 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:product_list/bloc/splash_screen_bloc.dart';
+import 'package:product_list/ui/screens/product_list_screen.dart';
+import 'package:provider/provider.dart';
 
-/// Branded launch screen shown while the product catalog is fetched.
-///
-/// Recreated from the "Warm Market · Product Catalog" design, using the same
-/// Google Fonts as the source: Bricolage Grotesque for the display type and
-/// Plus Jakarta Sans for supporting text.
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  Widget build(BuildContext context) {
+    return Provider(
+      create: (context) => SplashScreenBloc(),
+      dispose: (context, bloc) => bloc.dispose(),
+      child: const _SplashView(),
+    );
+  }
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashView extends StatefulWidget {
+  const _SplashView();
+
+  @override
+  State<_SplashView> createState() => _SplashViewState();
+}
+
+class _SplashViewState extends State<_SplashView>
     with SingleTickerProviderStateMixin {
   // Palette lifted straight from the design.
   static const Color _coral = Color(0xFFEC5E3D);
@@ -32,6 +43,17 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     )..repeat();
+
+    _bootstrap();
+  }
+
+  /// Runs startup work, then hands off to the product catalog once it settles.
+  Future<void> _bootstrap() async {
+    await context.read<SplashScreenBloc>().getBuildFlavor();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const ProductListScreen()),
+    );
   }
 
   @override
@@ -183,8 +205,13 @@ class _SpinnerPainter extends CustomPainter {
       ..strokeWidth = _stroke
       ..strokeCap = StrokeCap.round
       ..color = indicatorColor;
-    canvas.drawArc(rect, -math.pi / 2 - math.pi / 4, math.pi / 2, false,
-        indicator);
+    canvas.drawArc(
+      rect,
+      -math.pi / 2 - math.pi / 4,
+      math.pi / 2,
+      false,
+      indicator,
+    );
   }
 
   @override

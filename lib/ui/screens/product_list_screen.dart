@@ -229,21 +229,12 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Good morning',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: WmColors.faint,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
                     Text(
                       'Discover',
                       style: GoogleFonts.bricolageGrotesque(
@@ -255,23 +246,6 @@ class _Header extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              ),
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: WmColors.avatar,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  'JD',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: WmColors.avatarText,
-                  ),
                 ),
               ),
             ],
@@ -295,14 +269,6 @@ class _Header extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                     color: WmColors.ink,
-                  ),
-                ),
-                Text(
-                  'Sort · Popular',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    color: WmColors.coral,
                   ),
                 ),
               ],
@@ -351,16 +317,6 @@ class _SearchBar extends StatelessWidget {
                   color: WmColors.faint,
                 ),
               ),
-            ),
-            Container(
-              width: 30,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFBEDE6),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.tune, size: 16, color: WmColors.coral),
             ),
           ],
         ),

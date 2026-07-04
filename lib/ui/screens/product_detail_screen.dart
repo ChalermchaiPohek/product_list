@@ -195,17 +195,17 @@ class _DetailContentState extends State<_DetailContent> {
             ],
           ),
         ),
-        _AddToCartBar(
-          onAdd: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                backgroundColor: WmColors.ink,
-                content: Text('Added ${product.title ?? 'item'} to cart'),
-              ),
-            );
-          },
-        ),
+        // _AddToCartBar(
+        //   onAdd: () {
+        //     ScaffoldMessenger.of(context).showSnackBar(
+        //       SnackBar(
+        //         behavior: SnackBarBehavior.floating,
+        //         backgroundColor: WmColors.ink,
+        //         content: Text('Added ${product.title ?? 'item'} to cart'),
+        //       ),
+        //     );
+        //   },
+        // ),
       ],
     );
   }
@@ -499,13 +499,6 @@ class _Hero extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _RoundButton(icon: Icons.arrow_back_ios_new, onTap: onBack),
-              Row(
-                children: [
-                  _RoundButton(icon: Icons.favorite_border, onTap: () {}),
-                  const SizedBox(width: 10),
-                  _RoundButton(icon: Icons.more_horiz, onTap: () {}),
-                ],
-              ),
             ],
           ),
           SizedBox(
@@ -634,77 +627,77 @@ class _SpecCard extends StatelessWidget {
 
 // ===================== ADD TO CART BAR =====================
 
-class _AddToCartBar extends StatelessWidget {
-  const _AddToCartBar({required this.onAdd});
-
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 14 + (bottomInset > 0 ? bottomInset : 16)),
-      decoration: const BoxDecoration(
-        color: WmColors.cream,
-        border: Border(
-          top: BorderSide(color: Color.fromRGBO(43, 38, 34, 0.06)),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: WmColors.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: WmColors.hairline, width: 1.5),
-            ),
-            child: const Icon(Icons.favorite_border, size: 22, color: WmColors.coral),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: GestureDetector(
-              onTap: onAdd,
-              child: Container(
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: WmColors.coral,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color.fromRGBO(236, 94, 61, 0.32),
-                      offset: Offset(0, 8),
-                      blurRadius: 20,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.shopping_bag_outlined,
-                        size: 20, color: Colors.white),
-                    const SizedBox(width: 9),
-                    Text(
-                      'Add to cart',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+// class _AddToCartBar extends StatelessWidget {
+//   const _AddToCartBar({required this.onAdd});
+//
+//   final VoidCallback onAdd;
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     final bottomInset = MediaQuery.of(context).padding.bottom;
+//     return Container(
+//       padding: EdgeInsets.fromLTRB(20, 14, 20, 14 + (bottomInset > 0 ? bottomInset : 16)),
+//       decoration: const BoxDecoration(
+//         color: WmColors.cream,
+//         border: Border(
+//           top: BorderSide(color: Color.fromRGBO(43, 38, 34, 0.06)),
+//         ),
+//       ),
+//       child: Row(
+//         children: [
+//           Container(
+//             width: 52,
+//             height: 52,
+//             alignment: Alignment.center,
+//             decoration: BoxDecoration(
+//               color: WmColors.card,
+//               borderRadius: BorderRadius.circular(16),
+//               border: Border.all(color: WmColors.hairline, width: 1.5),
+//             ),
+//             child: const Icon(Icons.favorite_border, size: 22, color: WmColors.coral),
+//           ),
+//           const SizedBox(width: 12),
+//           Expanded(
+//             child: GestureDetector(
+//               onTap: onAdd,
+//               child: Container(
+//                 height: 52,
+//                 alignment: Alignment.center,
+//                 decoration: BoxDecoration(
+//                   color: WmColors.coral,
+//                   borderRadius: BorderRadius.circular(16),
+//                   boxShadow: const [
+//                     BoxShadow(
+//                       color: Color.fromRGBO(236, 94, 61, 0.32),
+//                       offset: Offset(0, 8),
+//                       blurRadius: 20,
+//                     ),
+//                   ],
+//                 ),
+//                 child: Row(
+//                   mainAxisSize: MainAxisSize.min,
+//                   children: [
+//                     const Icon(Icons.shopping_bag_outlined,
+//                         size: 20, color: Colors.white),
+//                     const SizedBox(width: 9),
+//                     Text(
+//                       'Add to cart',
+//                       style: GoogleFonts.plusJakartaSans(
+//                         fontWeight: FontWeight.w800,
+//                         fontSize: 16,
+//                         color: Colors.white,
+//                       ),
+//                     ),
+//                   ],
+//                 ),
+//               ),
+//             ),
+//           ),
+//         ],
+//       ),
+//     );
+//   }
+// }
 
 // ===================== ERROR =====================
 

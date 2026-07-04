@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:product_list/ui/screens/splash_screen.dart';
-
-import 'flavor_channel.dart';
+import 'package:product_list/routes/app_routes.dart';
 
 void main() {
   runApp(const MyApp());
@@ -14,12 +12,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Warm Market',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: SplashScreen(),
+      theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
+      initialRoute: AppRoutes.splash,
+      onGenerateRoute: AppRoutes.onGenerateRoute,
     );
   }
 }

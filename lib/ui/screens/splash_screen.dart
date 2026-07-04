@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:product_list/bloc/splash_screen_bloc.dart';
-import 'package:product_list/ui/screens/product_list_screen.dart';
+import 'package:product_list/routes/app_routes.dart';
 import 'package:provider/provider.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -51,9 +51,7 @@ class _SplashViewState extends State<_SplashView>
   Future<void> _bootstrap() async {
     await context.read<SplashScreenBloc>().getBuildFlavor();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const ProductListScreen()),
-    );
+    Navigator.of(context).pushReplacementNamed(AppRoutes.productList);
   }
 
   @override

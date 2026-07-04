@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'flavor_channel.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -55,6 +57,19 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   int _counter = 0;
+  String _flavor = 'checking…';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFlavor();
+  }
+
+  Future<void> _loadFlavor() async {
+    final flavor = await FlavorChannel.getFlavor();
+    if (!mounted) return;
+    setState(() => _flavor = flavor ?? "");
+  }
 
   void _incrementCounter() {
     setState(() {
@@ -104,6 +119,11 @@ class _MyHomePageState extends State<MyHomePage> {
           // wireframe for each widget.
           mainAxisAlignment: .center,
           children: [
+            Text(
+              'Flavor: $_flavor',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 24),
             const Text('You have pushed the button this many times:'),
             Text(
               '$_counter',

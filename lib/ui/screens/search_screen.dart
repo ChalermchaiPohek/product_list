@@ -8,6 +8,8 @@ import 'package:product_list/routes/app_routes.dart';
 import 'package:product_list/services/product_services.dart';
 import 'package:product_list/ui/theme/wm_colors.dart';
 import 'package:product_list/ui/widgets/product_row.dart';
+import 'package:product_list/ui/widgets/wm_search_pill.dart';
+import 'package:product_list/ui/widgets/wm_states.dart';
 import 'package:provider/provider.dart';
 
 /// Search + results screen, built from the "Warm Market" design and wired to
@@ -18,7 +20,7 @@ class SearchScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Provider(
-      create: (context) => SearchScreenBloc(context.read<ProductServices>()),
+      create: (context) => SearchScreenBloc(Provider.of<ProductServices>(context, listen: false)),
       dispose: (context, bloc) => bloc.dispose(),
       child: const _SearchView(),
     );
@@ -49,7 +51,7 @@ class _SearchViewState extends State<_SearchView> {
   bool _isLoading = false;
   Object? _error;
 
-  SearchScreenBloc get _bloc => context.read<SearchScreenBloc>();
+  SearchScreenBloc get _bloc => Provider.of<SearchScreenBloc>(context, listen: false);
 
   @override
   void initState() {
@@ -156,19 +158,24 @@ class _SearchViewState extends State<_SearchView> {
   Widget _buildBody() {
     if (_query.isEmpty) return const _SearchIdle();
     if (_isLoading) {
-      return const Center(
-        child: SizedBox(
-          width: 26,
-          height: 26,
-          child: CircularProgressIndicator(strokeWidth: 3, color: WmColors.coral),
-        ),
-      );
+      return const Center(child: WmSpinner());
     }
     if (_error != null) {
-      return _SearchError(onRetry: () => _runSearch(_query));
+      return WmErrorState(
+        dense: true,
+        icon: Icons.wifi_off_rounded,
+        title: 'Search failed',
+        message: 'Check your connection and try again.',
+        onRetry: () => _runSearch(_query),
+      );
     }
     if (_results.isEmpty) {
-      return _SearchEmpty(query: _query, onCategoryTap: _searchFor);
+      return WmEmptyState(
+        title: 'No matches found',
+        message: 'We couldn’t find anything for “$_query”. Try another keyword '
+            'or browse a category.',
+        footer: _CategoryShortcuts(onTap: _searchFor),
+      );
     }
 
     return Column(
@@ -239,7 +246,7 @@ class _SearchField extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color.fromRGBO(43, 38, 34, 0.06),
+                    color: WmColors.shadowCard,
                     offset: Offset(0, 3),
                     blurRadius: 10,
                   ),
@@ -251,69 +258,52 @@ class _SearchField extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              decoration: BoxDecoration(
-                color: WmColors.card,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color.fromRGBO(43, 38, 34, 0.05),
-                    offset: Offset(0, 4),
-                    blurRadius: 14,
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.search, size: 19, color: WmColors.coral),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      onChanged: onChanged,
-                      textInputAction: TextInputAction.search,
-                      cursorColor: WmColors.coral,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        color: WmColors.ink,
+            child: WmSearchPill(
+              iconColor: WmColors.coral,
+              iconSize: 19,
+              verticalPadding: 0,
+              trailing: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return GestureDetector(
+                    onTap: onClear,
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: WmColors.clearBg,
+                        shape: BoxShape.circle,
                       ),
-                      decoration: InputDecoration(
-                        isCollapsed: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                        border: InputBorder.none,
-                        hintText: 'Search products',
-                        hintStyle: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 15,
-                          color: WmColors.faint,
-                        ),
-                      ),
+                      child: const Icon(Icons.close,
+                          size: 11, color: WmColors.muted),
                     ),
+                  );
+                },
+              ),
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                onChanged: onChanged,
+                textInputAction: TextInputAction.search,
+                cursorColor: WmColors.coral,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                  color: WmColors.ink,
+                ),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                  border: InputBorder.none,
+                  hintText: 'Search products',
+                  hintStyle: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15,
+                    color: WmColors.faint,
                   ),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: controller,
-                    builder: (context, value, _) {
-                      if (value.text.isEmpty) return const SizedBox.shrink();
-                      return GestureDetector(
-                        onTap: onClear,
-                        child: Container(
-                          width: 18,
-                          height: 18,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE7DDD1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.close,
-                              size: 11, color: WmColors.muted),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -353,13 +343,14 @@ class _SearchIdle extends StatelessWidget {
   }
 }
 
-// ===================== EMPTY =====================
+// ===================== CATEGORY SHORTCUTS =====================
 
-class _SearchEmpty extends StatelessWidget {
-  const _SearchEmpty({required this.query, required this.onCategoryTap});
+/// Quick category chips offered under the empty-search state, so a dead-end
+/// query still has somewhere to go.
+class _CategoryShortcuts extends StatelessWidget {
+  const _CategoryShortcuts({required this.onTap});
 
-  final String query;
-  final ValueChanged<String> onCategoryTap;
+  final ValueChanged<String> onTap;
 
   static const List<String> _shortcuts = [
     'Beauty',
@@ -370,144 +361,38 @@ class _SearchEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 20, 36, 90),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 132,
-              height: 132,
-              alignment: Alignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 9,
+      runSpacing: 9,
+      children: [
+        for (final label in _shortcuts)
+          GestureDetector(
+            onTap: () => onTap(label),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
               decoration: BoxDecoration(
-                color: WmColors.thumb,
-                borderRadius: BorderRadius.circular(32),
-              ),
-              child: const Icon(Icons.search_off,
-                  size: 58, color: Color(0xFFC6B7A8)),
-            ),
-            const SizedBox(height: 26),
-            Text(
-              'No matches found',
-              style: GoogleFonts.bricolageGrotesque(
-                fontWeight: FontWeight.w700,
-                fontSize: 22,
-                color: WmColors.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'We couldn’t find anything for “$query”. Try another keyword or '
-              'browse a category.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                height: 1.55,
-                color: WmColors.muted,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 9,
-              runSpacing: 9,
-              children: [
-                for (final label in _shortcuts)
-                  GestureDetector(
-                    onTap: () => onCategoryTap(label),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 15, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: WmColors.card,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color.fromRGBO(43, 38, 34, 0.05),
-                            offset: Offset(0, 3),
-                            blurRadius: 10,
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        label,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: WmColors.body,
-                        ),
-                      ),
-                    ),
+                color: WmColors.card,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(
+                    color: WmColors.shadowSoft,
+                    offset: Offset(0, 3),
+                    blurRadius: 10,
                   ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ===================== ERROR =====================
-
-class _SearchError extends StatelessWidget {
-  const _SearchError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 20, 36, 90),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.wifi_off_rounded, size: 46, color: WmColors.coral),
-            const SizedBox(height: 16),
-            Text(
-              'Search failed',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                color: WmColors.ink,
+                ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Check your connection and try again.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: WmColors.muted,
-              ),
-            ),
-            const SizedBox(height: 18),
-            GestureDetector(
-              onTap: onRetry,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
-                decoration: BoxDecoration(
-                  color: WmColors.coral,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  'Try again',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: Colors.white,
-                  ),
+              child: Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  color: WmColors.body,
                 ),
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }

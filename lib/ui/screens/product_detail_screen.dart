@@ -5,6 +5,7 @@ import 'package:product_list/bloc/product_detail_screen_bloc.dart';
 import 'package:product_list/models/product.dart';
 import 'package:product_list/services/product_services.dart';
 import 'package:product_list/ui/theme/wm_colors.dart';
+import 'package:product_list/ui/widgets/wm_states.dart';
 import 'package:provider/provider.dart';
 
 /// Product detail screen, built from the "Warm Market" design and wired to
@@ -17,7 +18,7 @@ class ProductDetailScreen extends StatelessWidget {
     final productId = ModalRoute.of(context)?.settings.arguments;
     return Provider(
       create: (context) =>
-          ProductDetailScreenBloc(context.read<ProductServices>()),
+          ProductDetailScreenBloc(Provider.of<ProductServices>(context, listen: false)),
       dispose: (context, bloc) => bloc.dispose(),
       child: _DetailView(productId: productId is int ? productId : null),
     );
@@ -38,7 +39,7 @@ class _DetailViewState extends State<_DetailView> {
   bool _isLoading = true;
   Object? _error;
 
-  ProductDetailScreenBloc get _bloc => context.read<ProductDetailScreenBloc>();
+  ProductDetailScreenBloc get _bloc => Provider.of<ProductDetailScreenBloc>(context, listen: false);
 
   @override
   void initState() {
@@ -85,19 +86,16 @@ class _DetailViewState extends State<_DetailView> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const SafeArea(
-        child: Center(
-          child: SizedBox(
-            width: 28,
-            height: 28,
-            child:
-                CircularProgressIndicator(strokeWidth: 3, color: WmColors.coral),
-          ),
-        ),
-      );
+      return const SafeArea(child: Center(child: WmSpinner(size: 28)));
     }
     if (_error != null || _product == null) {
-      return SafeArea(child: _DetailError(onRetry: _load));
+      return SafeArea(
+        child: WmErrorState(
+          title: "Couldn't load this product",
+          onRetry: _load,
+          bottomPadding: 60,
+        ),
+      );
     }
     return _DetailContent(product: _product!);
   }
@@ -276,7 +274,7 @@ class _DetailContentState extends State<_DetailContent> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF3EE),
+            color: WmColors.ratingWash,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -308,7 +306,7 @@ class _DetailContentState extends State<_DetailContent> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: inStock ? WmColors.discountBg : const Color(0xFFFBEDE6),
+            color: inStock ? WmColors.discountBg : WmColors.coralWash,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Text(
@@ -385,7 +383,7 @@ class _ReviewCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
-            color: Color.fromRGBO(43, 38, 34, 0.05),
+            color: WmColors.shadowSoft,
             offset: Offset(0, 4),
             blurRadius: 12,
           ),
@@ -535,7 +533,7 @@ class _Hero extends StatelessWidget {
                     width: i == page ? 20 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i == page ? WmColors.coral : const Color(0xFFD8CABB),
+                      color: i == page ? WmColors.coral : WmColors.pageDot,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -590,7 +588,7 @@ class _SpecCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: const [
             BoxShadow(
-              color: Color.fromRGBO(43, 38, 34, 0.05),
+              color: WmColors.shadowSoft,
               offset: Offset(0, 4),
               blurRadius: 12,
             ),
@@ -698,76 +696,6 @@ class _SpecCard extends StatelessWidget {
 //     );
 //   }
 // }
-
-// ===================== ERROR =====================
-
-class _DetailError extends StatelessWidget {
-  const _DetailError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 20, 36, 60),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 96,
-              height: 96,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFBEDE6),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.warning_amber_rounded,
-                  size: 46, color: WmColors.coral),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              "Couldn't load this product",
-              textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
-                fontWeight: FontWeight.w700,
-                fontSize: 22,
-                color: WmColors.ink,
-              ),
-            ),
-            const SizedBox(height: 22),
-            GestureDetector(
-              onTap: onRetry,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 30, vertical: 14),
-                decoration: BoxDecoration(
-                  color: WmColors.coral,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.refresh, size: 18, color: Colors.white),
-                    const SizedBox(width: 9),
-                    Text(
-                      'Try again',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // ===================== HELPERS =====================
 

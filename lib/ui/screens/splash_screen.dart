@@ -49,7 +49,7 @@ class _SplashViewState extends State<_SplashView>
 
   /// Runs startup work, then hands off to the product catalog once it settles.
   Future<void> _bootstrap() async {
-    await context.read<SplashScreenBloc>().getBuildFlavor();
+    await Provider.of<SplashScreenBloc>(context, listen: false).getBuildFlavor();
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(AppRoutes.productList);
   }

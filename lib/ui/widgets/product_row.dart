@@ -35,7 +35,7 @@ class ProductRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           boxShadow: const [
             BoxShadow(
-              color: Color.fromRGBO(43, 38, 34, 0.06),
+              color: WmColors.shadowCard,
               offset: Offset(0, 5),
               blurRadius: 18,
             ),

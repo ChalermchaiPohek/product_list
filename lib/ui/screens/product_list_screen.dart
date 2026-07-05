@@ -8,6 +8,8 @@ import 'package:product_list/routes/app_routes.dart';
 import 'package:product_list/services/product_services.dart';
 import 'package:product_list/ui/theme/wm_colors.dart';
 import 'package:product_list/ui/widgets/product_row.dart';
+import 'package:product_list/ui/widgets/wm_search_pill.dart';
+import 'package:product_list/ui/widgets/wm_states.dart';
 import 'package:provider/provider.dart';
 
 /// Product catalog list screen — the app's home, built from the
@@ -19,7 +21,7 @@ class ProductListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Provider(
       create: (context) =>
-          ProductListScreenBloc(context.read<ProductServices>()),
+          ProductListScreenBloc(Provider.of<ProductServices>(context, listen: false)),
       dispose: (context, bloc) => bloc.dispose(),
       child: const _ProductListView(),
     );
@@ -47,7 +49,7 @@ class _ProductListViewState extends State<_ProductListView> {
   bool _isLoadingMore = false;
   Object? _error;
 
-  ProductListScreenBloc get _bloc => context.read<ProductListScreenBloc>();
+  ProductListScreenBloc get _bloc => Provider.of<ProductListScreenBloc>(context, listen: false);
 
   bool get _isFiltering => _selectedCategorySlug != null;
   bool get _hasMore => !_isFiltering && _products.length < _total;
@@ -177,8 +179,20 @@ class _ProductListViewState extends State<_ProductListView> {
 
   Widget _buildBody() {
     if (_isInitialLoading) return const _LoadingList();
-    if (_error != null) return _ErrorView(onRetry: _loadFirstPage);
-    if (_products.isEmpty) return const _EmptyView();
+    if (_error != null) {
+      return WmErrorState(
+        title: "Couldn't load products",
+        message: 'Something went wrong reaching the store. Check your '
+            'connection and try again.',
+        onRetry: _loadFirstPage,
+      );
+    }
+    if (_products.isEmpty) {
+      return const WmEmptyState(
+        title: 'No products here',
+        message: 'There are no products in this category yet. Try another one.',
+      );
+    }
 
     return RefreshIndicator(
       color: WmColors.coral,
@@ -228,27 +242,15 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Discover',
-                      style: GoogleFonts.bricolageGrotesque(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 30,
-                        height: 1,
-                        letterSpacing: -0.3,
-                        color: WmColors.ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            'Discover',
+            style: GoogleFonts.bricolageGrotesque(
+              fontWeight: FontWeight.w700,
+              fontSize: 30,
+              height: 1,
+              letterSpacing: -0.3,
+              color: WmColors.ink,
+            ),
           ),
           const SizedBox(height: 16),
           _SearchBar(onTap: onSearchTap),
@@ -260,18 +262,13 @@ class _Header extends StatelessWidget {
           ),
           if (showMeta) ...[
             const SizedBox(height: 18),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '$total products',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: WmColors.ink,
-                  ),
-                ),
-              ],
+            Text(
+              '$total products',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                color: WmColors.ink,
+              ),
             ),
           ],
           const SizedBox(height: 4),
@@ -288,37 +285,14 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return WmSearchPill(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        decoration: BoxDecoration(
-          color: WmColors.card,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: Color.fromRGBO(43, 38, 34, 0.05),
-              offset: Offset(0, 4),
-              blurRadius: 14,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.search, size: 20, color: WmColors.faint),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Search products',
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 15,
-                  color: WmColors.faint,
-                ),
-              ),
-            ),
-          ],
+      child: Text(
+        'Search products',
+        style: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.w500,
+          fontSize: 15,
+          color: WmColors.faint,
         ),
       ),
     );
@@ -392,7 +366,7 @@ class _Chip extends StatelessWidget {
           style: GoogleFonts.plusJakartaSans(
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             fontSize: 13,
-            color: selected ? WmColors.cream : const Color(0xFF6E655D),
+            color: selected ? WmColors.cream : WmColors.body,
           ),
         ),
       ),
@@ -412,11 +386,7 @@ class _LoadMoreFooter extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 3, color: WmColors.coral),
-          ),
+          const WmSpinner(size: 22),
           const SizedBox(width: 10),
           Text(
             'Loading more products…',
@@ -563,140 +533,3 @@ class _SlideGradient extends GradientTransform {
   }
 }
 
-// ===================== ERROR STATE =====================
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 20, 36, 90),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 96,
-              height: 96,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFBEDE6),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.warning_amber_rounded,
-                  size: 46, color: WmColors.coral),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              "Couldn't load products",
-              style: GoogleFonts.bricolageGrotesque(
-                fontWeight: FontWeight.w700,
-                fontSize: 22,
-                color: WmColors.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Something went wrong reaching the store. Check your connection '
-              'and try again.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                height: 1.55,
-                color: WmColors.muted,
-              ),
-            ),
-            const SizedBox(height: 22),
-            GestureDetector(
-              onTap: onRetry,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 30, vertical: 14),
-                decoration: BoxDecoration(
-                  color: WmColors.coral,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color.fromRGBO(236, 94, 61, 0.3),
-                      offset: Offset(0, 8),
-                      blurRadius: 20,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.refresh, size: 18, color: Colors.white),
-                    const SizedBox(width: 9),
-                    Text(
-                      'Try again',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ===================== EMPTY STATE =====================
-
-class _EmptyView extends StatelessWidget {
-  const _EmptyView();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 20, 36, 90),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 132,
-              height: 132,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: WmColors.thumb,
-                borderRadius: BorderRadius.circular(32),
-              ),
-              child: const Icon(Icons.search_off, size: 58, color: Color(0xFFC6B7A8)),
-            ),
-            const SizedBox(height: 26),
-            Text(
-              'No products here',
-              style: GoogleFonts.bricolageGrotesque(
-                fontWeight: FontWeight.w700,
-                fontSize: 22,
-                color: WmColors.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'There are no products in this category yet. Try another one.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                height: 1.55,
-                color: WmColors.muted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

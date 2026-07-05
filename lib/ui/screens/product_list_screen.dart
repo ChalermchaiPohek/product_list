@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:product_list/bloc/product_list_screen_bloc.dart';
 import 'package:product_list/models/category.dart';
 import 'package:product_list/models/product.dart';
-import 'package:product_list/models/product_list.dart';
 import 'package:product_list/routes/app_routes.dart';
 import 'package:product_list/services/product_services.dart';
 import 'package:product_list/ui/theme/wm_colors.dart';
@@ -38,28 +37,13 @@ class _ProductListView extends StatefulWidget {
 class _ProductListViewState extends State<_ProductListView> {
   final ScrollController _scrollController = ScrollController();
 
-  final List<Product> _products = [];
-  List<Category> _categories = [];
-
-  /// `null` means the "All" chip — browse the whole catalog with paging.
-  String? _selectedCategorySlug;
-
-  int _total = 0;
-  bool _isInitialLoading = true;
-  bool _isLoadingMore = false;
-  Object? _error;
-
   ProductListScreenBloc get _bloc => Provider.of<ProductListScreenBloc>(context, listen: false);
-
-  bool get _isFiltering => _selectedCategorySlug != null;
-  bool get _hasMore => !_isFiltering && _products.length < _total;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _loadCategories();
-    _loadFirstPage();
+    _bloc.start();
   }
 
   @override
@@ -71,76 +55,11 @@ class _ProductListViewState extends State<_ProductListView> {
   }
 
   void _onScroll() {
-    if (!_hasMore || _isLoadingMore || _isInitialLoading) return;
     final position = _scrollController.position;
     if (position.pixels >= position.maxScrollExtent - 320) {
-      _loadMore();
+      // The bloc self-guards on paging state, so calling freely is safe.
+      _bloc.loadMore();
     }
-  }
-
-  /// Best-effort — the chips are decorative enough that a failure here should
-  /// not block the catalog.
-  Future<void> _loadCategories() async {
-    try {
-      final categories = await _bloc.getCategories();
-      if (!mounted) return;
-      setState(() => _categories = categories);
-    } catch (_) {
-      // Leave the chip row with just "All".
-    }
-  }
-
-  Future<ProductList> _fetchPage({required int skip}) {
-    final slug = _selectedCategorySlug;
-    if (slug != null) return _bloc.getProductsByCategory(slug);
-    return _bloc.getProducts(skip: skip);
-  }
-
-  Future<void> _loadFirstPage() async {
-    setState(() {
-      _isInitialLoading = true;
-      _error = null;
-    });
-    try {
-      final page = await _fetchPage(skip: 0);
-      if (!mounted) return;
-      setState(() {
-        _products
-          ..clear()
-          ..addAll(page.products ?? []);
-        _total = page.total ?? _products.length;
-        _isInitialLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e;
-        _isInitialLoading = false;
-      });
-    }
-  }
-
-  Future<void> _loadMore() async {
-    setState(() => _isLoadingMore = true);
-    try {
-      final page = await _bloc.getProducts(skip: _products.length);
-      if (!mounted) return;
-      setState(() {
-        _products.addAll(page.products ?? []);
-        _total = page.total ?? _total;
-        _isLoadingMore = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      // Stop the footer spinner; the user can scroll to retry.
-      setState(() => _isLoadingMore = false);
-    }
-  }
-
-  void _selectCategory(String? slug) {
-    if (slug == _selectedCategorySlug) return;
-    setState(() => _selectedCategorySlug = slug);
-    _loadFirstPage();
   }
 
   void _openProduct(Product product) {
@@ -160,52 +79,72 @@ class _ProductListViewState extends State<_ProductListView> {
       backgroundColor: WmColors.cream,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            _Header(
-              onSearchTap: _openSearch,
-              categories: _categories,
-              selectedSlug: _selectedCategorySlug,
-              onCategorySelected: _selectCategory,
-              total: _total,
-              showMeta: !_isInitialLoading && _error == null,
-            ),
-            Expanded(child: _buildBody()),
-          ],
+        child: StreamBuilder<ProductListState>(
+          stream: _bloc.state,
+          builder: (context, snapshot) {
+            final state = snapshot.data ?? _initialState;
+            return Column(
+              children: [
+                _Header(
+                  onSearchTap: _openSearch,
+                  categories: state.categories,
+                  selectedSlug: state.selectedSlug,
+                  onCategorySelected: _bloc.selectCategory,
+                  total: state.total,
+                  showMeta: !state.isInitialLoading && state.error == null,
+                ),
+                Expanded(child: _buildBody(state)),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildBody() {
-    if (_isInitialLoading) return const _LoadingList();
-    if (_error != null) {
+  /// Placeholder used for the first frame, before the [ProductListState] stream
+  /// delivers its seeded snapshot.
+  static const ProductListState _initialState = (
+    products: <Product>[],
+    categories: <Category>[],
+    selectedSlug: null,
+    total: 0,
+    isInitialLoading: true,
+    isLoadingMore: false,
+    error: null,
+    hasMore: false,
+  );
+
+  Widget _buildBody(ProductListState state) {
+    if (state.isInitialLoading) return const _LoadingList();
+    if (state.error != null) {
       return WmErrorState(
         title: "Couldn't load products",
         message: 'Something went wrong reaching the store. Check your '
             'connection and try again.',
-        onRetry: _loadFirstPage,
+        onRetry: _bloc.loadFirstPage,
       );
     }
-    if (_products.isEmpty) {
+    if (state.products.isEmpty) {
       return const WmEmptyState(
         title: 'No products here',
         message: 'There are no products in this category yet. Try another one.',
       );
     }
 
+    final products = state.products;
     return RefreshIndicator(
       color: WmColors.coral,
-      onRefresh: _loadFirstPage,
+      onRefresh: _bloc.loadFirstPage,
       child: ListView.separated(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        itemCount: _products.length + (_hasMore ? 1 : 0),
+        itemCount: products.length + (state.hasMore ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
-          if (index >= _products.length) return const _LoadMoreFooter();
-          final product = _products[index];
+          if (index >= products.length) return const _LoadMoreFooter();
+          final product = products[index];
           return ProductRow(
             product: product,
             onTap: () => _openProduct(product),

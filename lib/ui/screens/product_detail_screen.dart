@@ -36,69 +36,47 @@ class _DetailView extends StatefulWidget {
 }
 
 class _DetailViewState extends State<_DetailView> {
-  Product? _product;
-  bool _isLoading = true;
-  Object? _error;
-
   ProductDetailScreenBloc get _bloc => Provider.of<ProductDetailScreenBloc>(context, listen: false);
 
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final id = widget.productId;
-    if (id == null) {
-      setState(() {
-        _error = 'Missing product id';
-        _isLoading = false;
-      });
-      return;
-    }
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-    try {
-      final product = await _bloc.getProduct(id);
-      if (!mounted) return;
-      setState(() {
-        _product = product;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e;
-        _isLoading = false;
-      });
-    }
+    _bloc.load(widget.productId);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: WmColors.cream,
-      body: _buildBody(),
+      body: StreamBuilder<ProductDetailState>(
+        stream: _bloc.state,
+        builder: (context, snapshot) {
+          final state = snapshot.data ?? _initialState;
+          return _buildBody(state);
+        },
+      ),
     );
   }
 
-  Widget _buildBody() {
-    if (_isLoading) {
+  /// Placeholder for the first frame, before the [ProductDetailState] stream
+  /// delivers its seeded snapshot.
+  static const ProductDetailState _initialState =
+      (product: null, isLoading: true, error: null);
+
+  Widget _buildBody(ProductDetailState state) {
+    if (state.isLoading) {
       return const SafeArea(child: Center(child: WmSpinner(size: 28)));
     }
-    if (_error != null || _product == null) {
+    if (state.error != null || state.product == null) {
       return SafeArea(
         child: WmErrorState(
           title: "Couldn't load this product",
-          onRetry: _load,
+          onRetry: () => _bloc.load(widget.productId),
           bottomPadding: 60,
         ),
       );
     }
-    return _DetailContent(product: _product!);
+    return _DetailContent(product: state.product!);
   }
 }
 

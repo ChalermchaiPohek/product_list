@@ -28,6 +28,10 @@ class ProductDetailScreenBloc extends BaseBloc {
   /// a newer one (retry).
   int _requestId = 0;
 
+  /// True once [dispose] has closed the subjects — guards async continuations
+  /// that resolve after the view (and this bloc) are gone.
+  bool get _closed => _isLoading.isClosed;
+
   /// The whole screen state as one snapshot.
   Stream<ProductDetailState> get state =>
       Rx.combineLatest3<Product?, bool, Object?, ProductDetailState>(
@@ -50,11 +54,11 @@ class ProductDetailScreenBloc extends BaseBloc {
     _error.add(null);
     try {
       final product = await _service.getProductById(productId);
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       _product.add(product);
       _isLoading.add(false);
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       _error.add(e);
       _isLoading.add(false);
     }

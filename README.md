@@ -73,6 +73,26 @@ flutter build apk --flavor prod
 flutter build ios --flavor prod --no-codesign
 ```
 
+## Testing
+
+```bash
+# Run the unit + widget test suites
+flutter test
+
+# Or narrow to one area
+flutter test test/models    # unit — JSON parsing
+flutter test test/bloc      # unit — bloc logic
+flutter test test/services  # unit — endpoint selection
+flutter test test/widget    # widget tests
+```
+
+| Kind | Location | Covers |
+| --- | --- | --- |
+| **Unit** | `test/models/` | `Product` / `ProductList` / `Category` `fromJson` — field mapping, `int → double` coercion, nested reviews, empty-list defaults. |
+| **Unit** | `test/bloc/` | `SearchScreenBloc` and `ProductDetailScreenBloc` — load/search flow, loading/error stream emissions, debounce window, the stale-request race guard, the null-id branch, and reset paths, with `ProductServices` mocked via [`mocktail`](https://pub.dev/packages/mocktail). No network. |
+| **Unit** | `test/services/` | `ProductServices.searchProductBy` — picks `/products/search` vs `/products/category/{slug}` by argument, with the Dio layer mocked. |
+| **Widget** | `test/widget/` | Rendering + interaction for `ProductRow` (details, discount badge, thumbnail fallback, review pluralization, tap), the `WmErrorState` / `WmEmptyState` states, and the shared `WmSpinner` / `WmRetryButton` / `WmSearchPill` / `WmIconButton` components. Plus `ProductListScreen` paging — first page load, load-more on scroll, and the stop-at-total guard — with `ProductServices` mocked. Runs offline (`GoogleFonts.config.allowRuntimeFetching = false`). |
+
 ## How the flavor is detected
 
 - **Android** — Gradle product flavors generate `BuildConfig.FLAVOR`, returned by

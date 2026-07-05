@@ -40,6 +40,10 @@ class SearchScreenBloc extends BaseBloc {
   /// of a newer query.
   int _requestId = 0;
 
+  /// True once [dispose] has closed the subjects — guards async continuations
+  /// that resolve after the view (and this bloc) are gone.
+  bool get _closed => _isLoading.isClosed;
+
   /// Called on every keystroke — debounces, or clears when the field empties.
   void onQueryChanged(String value) {
     _debounceTimer?.cancel();
@@ -84,11 +88,11 @@ class SearchScreenBloc extends BaseBloc {
     _query.add(query);
     try {
       final page = await _service.searchProductBy(name: query);
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       _results.add(page.products ?? const []);
       _isLoading.add(false); // last, so results are in place before it renders
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       _error.add(e);
       _isLoading.add(false);
     }

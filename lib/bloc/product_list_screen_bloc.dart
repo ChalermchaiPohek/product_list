@@ -73,6 +73,10 @@ class ProductListScreenBloc extends BaseBloc {
   /// The full catalog is paginated; a filtered category is fetched whole.
   bool get _hasMore => !_isFiltering && _products.value.length < _total.value;
 
+  /// True once [dispose] has closed the subjects — guards async continuations
+  /// that resolve after the view (and this bloc) are gone.
+  bool get _closed => _isInitialLoading.isClosed;
+
   /// Kicks off the first load — call once when the view mounts.
   void start() {
     _loadCategories();
@@ -83,7 +87,9 @@ class ProductListScreenBloc extends BaseBloc {
   /// leaves the row with the "All" chip rather than blocking the catalog.
   Future<void> _loadCategories() async {
     try {
-      _categories.add(await _service.getAllCategory());
+      final categories = await _service.getAllCategory();
+      if (_closed) return;
+      _categories.add(categories);
     } catch (_) {
       // Leave the chip row with just "All".
     }
@@ -104,13 +110,13 @@ class ProductListScreenBloc extends BaseBloc {
     _error.add(null);
     try {
       final page = await _fetchPage(skip: 0);
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       final products = page.products ?? const [];
       _products.add(products);
       _total.add(page.total ?? products.length);
       _isInitialLoading.add(false);
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       _error.add(e);
       _isInitialLoading.add(false);
     }
@@ -128,12 +134,12 @@ class ProductListScreenBloc extends BaseBloc {
         limit: pageSize,
       );
       // Bail if a category switch / refresh started while we were waiting.
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       _products.add([..._products.value, ...?page.products]);
       _total.add(page.total ?? _total.value);
       _isLoadingMore.add(false);
     } catch (_) {
-      if (requestId != _requestId) return;
+      if (_closed || requestId != _requestId) return;
       // Stop the footer spinner; the user can scroll to retry.
       _isLoadingMore.add(false);
     }

@@ -8,6 +8,7 @@ import 'package:product_list/routes/app_routes.dart';
 import 'package:product_list/services/product_services.dart';
 import 'package:product_list/ui/theme/wm_colors.dart';
 import 'package:product_list/ui/widgets/product_row.dart';
+import 'package:product_list/ui/widgets/wm_icon_button.dart';
 import 'package:product_list/ui/widgets/wm_search_pill.dart';
 import 'package:product_list/ui/widgets/wm_states.dart';
 import 'package:provider/provider.dart';
@@ -235,26 +236,17 @@ class _SearchField extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
       child: Row(
         children: [
-          GestureDetector(
+          WmIconButton(
+            icon: Icons.arrow_back_ios_new,
             onTap: onBack,
-            child: Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: WmColors.card,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: const [
-                  BoxShadow(
-                    color: WmColors.shadowCard,
-                    offset: Offset(0, 3),
-                    blurRadius: 10,
-                  ),
-                ],
+            iconSize: 16,
+            shadow: const [
+              BoxShadow(
+                color: WmColors.shadowCard,
+                offset: Offset(0, 3),
+                blurRadius: 10,
               ),
-              child: const Icon(Icons.arrow_back_ios_new,
-                  size: 16, color: WmColors.ink),
-            ),
+            ],
           ),
           const SizedBox(width: 12),
           Expanded(

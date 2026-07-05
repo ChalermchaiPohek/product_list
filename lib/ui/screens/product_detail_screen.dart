@@ -5,6 +5,7 @@ import 'package:product_list/bloc/product_detail_screen_bloc.dart';
 import 'package:product_list/models/product.dart';
 import 'package:product_list/services/product_services.dart';
 import 'package:product_list/ui/theme/wm_colors.dart';
+import 'package:product_list/ui/widgets/wm_icon_button.dart';
 import 'package:product_list/ui/widgets/wm_states.dart';
 import 'package:provider/provider.dart';
 
@@ -496,7 +497,11 @@ class _Hero extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _RoundButton(icon: Icons.arrow_back_ios_new, onTap: onBack),
+              WmIconButton(
+                icon: Icons.arrow_back_ios_new,
+                onTap: onBack,
+                background: Colors.white.withValues(alpha: 0.85),
+              ),
             ],
           ),
           SizedBox(
@@ -541,30 +546,6 @@ class _Hero extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, size: 18, color: WmColors.ink),
       ),
     );
   }

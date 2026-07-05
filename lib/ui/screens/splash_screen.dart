@@ -6,6 +6,11 @@ import 'package:product_list/bloc/splash_screen_bloc.dart';
 import 'package:product_list/routes/app_routes.dart';
 import 'package:provider/provider.dart';
 
+// Palette lifted straight from the design.
+const Color _coral = Color(0xFFEC5E3D);
+const Color _cream = Color(0xFFFBF6F0);
+const Color _shadow = Color.fromRGBO(155, 45, 25, 0.35);
+
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -28,12 +33,14 @@ class _SplashView extends StatefulWidget {
 
 class _SplashViewState extends State<_SplashView>
     with SingleTickerProviderStateMixin {
-  // Palette lifted straight from the design.
-  static const Color _coral = Color(0xFFEC5E3D);
-  static const Color _cream = Color(0xFFFBF6F0);
-  static const Color _shadow = Color.fromRGBO(155, 45, 25, 0.35);
-
   late final AnimationController _spinController;
+
+  /// Startup work owned by the bloc; the view only renders its result. Held in
+  /// a field (not created inline) so a rebuild can't re-fire the platform call.
+  late Future<String?> _flavor;
+
+  /// Guards the one-shot navigation so a rebuild can't schedule it twice.
+  bool _navigated = false;
 
   @override
   void initState() {
@@ -44,14 +51,29 @@ class _SplashViewState extends State<_SplashView>
       duration: const Duration(milliseconds: 800),
     )..repeat();
 
-    _bootstrap();
+    _flavor = _startup();
   }
 
-  /// Runs startup work, then hands off to the product catalog once it settles.
-  Future<void> _bootstrap() async {
-    await Provider.of<SplashScreenBloc>(context, listen: false).getBuildFlavor();
-    if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed(AppRoutes.productList);
+  Future<String?> _startup() {
+    return Provider.of<SplashScreenBloc>(context, listen: false).getBuildFlavor();
+  }
+
+  void _retry() {
+    setState(() {
+      _flavor = _startup();
+    });
+  }
+
+  /// Hands off to the catalog once startup settles — scheduled after this frame
+  /// so navigation never runs during build.
+  void _goToCatalog() {
+    if (_navigated) return;
+    _navigated = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.productList);
+      }
+    });
   }
 
   @override
@@ -128,38 +150,54 @@ class _SplashViewState extends State<_SplashView>
             ),
           ),
 
-          // Loading indicator pinned near the bottom.
+          // Startup status pinned near the bottom: spinner while waiting, an
+          // error+retry on failure, and a hand-off to the catalog on success.
           Positioned(
             left: 0,
             right: 0,
             bottom: 70,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RotationTransition(
-                  turns: _spinController,
-                  child: CustomPaint(
-                    size: const Size.square(26),
-                    painter: _SpinnerPainter(
-                      trackColor: Colors.white.withValues(alpha: 0.32),
-                      indicatorColor: _cream,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Loading your store…',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
+            child: FutureBuilder<String?>(
+              future: _flavor,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.done) {
+                  if (snapshot.hasError) {
+                    return _SplashError(onRetry: _retry);
+                  }
+                  _goToCatalog();
+                }
+                return _loadingIndicator();
+              },
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _loadingIndicator() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RotationTransition(
+          turns: _spinController,
+          child: CustomPaint(
+            size: const Size.square(26),
+            painter: _SpinnerPainter(
+              trackColor: Colors.white.withValues(alpha: 0.32),
+              indicatorColor: _cream,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Loading your store…',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
     );
   }
 
@@ -168,6 +206,56 @@ class _SplashViewState extends State<_SplashView>
       width: size,
       height: size,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
+}
+
+/// Startup-failure state shown on the coral splash: a short message and a
+/// cream "Try again" button that re-runs the bloc's startup work.
+class _SplashError extends StatelessWidget {
+  const _SplashError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.cloud_off_rounded,
+          size: 30,
+          color: Colors.white.withValues(alpha: 0.9),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Something went wrong starting up',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            color: Colors.white.withValues(alpha: 0.85),
+          ),
+        ),
+        const SizedBox(height: 14),
+        GestureDetector(
+          onTap: onRetry,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 11),
+            decoration: BoxDecoration(
+              color: _cream,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              'Try again',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                color: _coral,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:product_list/bloc/search_screen_bloc.dart';
@@ -12,6 +10,15 @@ import 'package:product_list/ui/widgets/wm_icon_button.dart';
 import 'package:product_list/ui/widgets/wm_search_pill.dart';
 import 'package:product_list/ui/widgets/wm_states.dart';
 import 'package:provider/provider.dart';
+import 'package:rxdart/rxdart.dart';
+
+/// The four search streams recombined into one snapshot for the body builder.
+typedef _Snapshot = ({
+  String query,
+  List<Product> results,
+  bool isLoading,
+  Object? error,
+});
 
 /// Search + results screen, built from the "Warm Market" design and wired to
 /// DummyJSON's `/products/search`.
@@ -36,21 +43,8 @@ class _SearchView extends StatefulWidget {
 }
 
 class _SearchViewState extends State<_SearchView> {
-  static const Duration _debounce = Duration(milliseconds: 350);
-
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
-
-  Timer? _debounceTimer;
-
-  /// Monotonic token so a slow in-flight request can't overwrite the results
-  /// of a newer query.
-  int _requestId = 0;
-
-  String _query = '';
-  List<Product> _results = [];
-  bool _isLoading = false;
-  Object? _error;
 
   SearchScreenBloc get _bloc => Provider.of<SearchScreenBloc>(context, listen: false);
 
@@ -63,68 +57,21 @@ class _SearchViewState extends State<_SearchView> {
 
   @override
   void dispose() {
-    _debounceTimer?.cancel();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
-  void _onQueryChanged(String value) {
-    _debounceTimer?.cancel();
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      setState(() {
-        _query = '';
-        _results = [];
-        _isLoading = false;
-        _error = null;
-      });
-      return;
-    }
-    _debounceTimer = Timer(_debounce, () => _runSearch(trimmed));
-  }
-
-  Future<void> _runSearch(String query) async {
-    final requestId = ++_requestId;
-    setState(() {
-      _query = query;
-      _isLoading = true;
-      _error = null;
-    });
-    try {
-      final page = await _bloc.search(query);
-      if (!mounted || requestId != _requestId) return;
-      setState(() {
-        _results = page.products ?? [];
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted || requestId != _requestId) return;
-      setState(() {
-        _error = e;
-        _isLoading = false;
-      });
-    }
-  }
-
   void _clear() {
-    _debounceTimer?.cancel();
     _controller.clear();
-    setState(() {
-      _query = '';
-      _results = [];
-      _isLoading = false;
-      _error = null;
-    });
+    _bloc.clear();
     _focusNode.requestFocus();
   }
 
   void _searchFor(String term) {
-    _debounceTimer?.cancel();
     _controller.text = term;
-    _controller.selection =
-        TextSelection.collapsed(offset: term.length);
-    _runSearch(term);
+    _controller.selection = TextSelection.collapsed(offset: term.length);
+    _bloc.searchNow(term);
   }
 
   void _openProduct(Product product) {
@@ -145,47 +92,69 @@ class _SearchViewState extends State<_SearchView> {
             _SearchField(
               controller: _controller,
               focusNode: _focusNode,
-              onChanged: _onQueryChanged,
+              onChanged: _bloc.onQueryChanged,
               onClear: _clear,
               onBack: () => Navigator.of(context).maybePop(),
             ),
-            Expanded(child: _buildBody()),
+            Expanded(
+              child: StreamBuilder<_Snapshot>(
+                stream: Rx.combineLatest4<String, List<Product>, bool, Object?,
+                    _Snapshot>(
+                  _bloc.query,
+                  _bloc.results,
+                  _bloc.isLoading,
+                  _bloc.error,
+                  (query, results, isLoading, error) => (
+                    query: query,
+                    results: results,
+                    isLoading: isLoading,
+                    error: error,
+                  ),
+                ).distinct(),
+                builder: (context, snapshot) {
+                  final snap = snapshot.data;
+                  if (snap == null) return const _SearchIdle();
+                  return _buildBody(snap);
+                },
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBody() {
-    if (_query.isEmpty) return const _SearchIdle();
-    if (_isLoading) {
+  Widget _buildBody(_Snapshot snap) {
+    if (snap.query.isEmpty) return const _SearchIdle();
+    if (snap.isLoading) {
       return const Center(child: WmSpinner());
     }
-    if (_error != null) {
+    if (snap.error != null) {
       return WmErrorState(
         dense: true,
         icon: Icons.wifi_off_rounded,
         title: 'Search failed',
         message: 'Check your connection and try again.',
-        onRetry: () => _runSearch(_query),
+        onRetry: () => _bloc.searchNow(snap.query),
       );
     }
-    if (_results.isEmpty) {
+    if (snap.results.isEmpty) {
       return WmEmptyState(
         title: 'No matches found',
-        message: 'We couldn’t find anything for “$_query”. Try another keyword '
-            'or browse a category.',
+        message: 'We couldn’t find anything for “${snap.query}”. Try another '
+            'keyword or browse a category.',
         footer: _CategoryShortcuts(onTap: _searchFor),
       );
     }
 
+    final results = snap.results;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 2),
           child: Text(
-            '${_results.length} result${_results.length == 1 ? '' : 's'} for “$_query”',
+            '${results.length} result${results.length == 1 ? '' : 's'} for “${snap.query}”',
             style: GoogleFonts.plusJakartaSans(
               fontWeight: FontWeight.w700,
               fontSize: 14,
@@ -196,10 +165,10 @@ class _SearchViewState extends State<_SearchView> {
         Expanded(
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-            itemCount: _results.length,
+            itemCount: results.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
-              final product = _results[index];
+              final product = results[index];
               return ProductRow(
                 product: product,
                 showDiscount: false,

@@ -39,6 +39,7 @@ dependencies:
   pretty_dio_logger: ^1.4.0
   google_fonts: ^8.1.0
   cached_network_image: ^3.4.1
+  rxdart: ^0.28.0
 
 dev_dependencies:
   flutter_test:
